@@ -32,9 +32,9 @@ def register_user():
 
     if len(password) < 6 or len(password) > 255:
         return jsonify({"error": "password must be between 6 and 255 characters."}), 400
-    
-    password_hash = generate_password_hash(password)
-    user = User(username=username, password_hash=password_hash)
+
+    user = User(username=username)
+    user.set_password(password)
     try:
         db.session.add(user)
         db.session.commit()

@@ -9,6 +9,9 @@ class User(db.Model):
     password_hash = db.Column(db.String, nullable=False)
     role = db.Column(db.String, nullable=False, default="user")
     created_at = db.Column(db.DateTime, default= datetime.utcnow)
+    
+    def set_password(self, raw_password: str) -> None:
+        self.password_hash = generate_password_hash(raw_password)
 
     def check_password(self, candidate_password: str) -> bool:
         stored_password_hash = self.password_hash
