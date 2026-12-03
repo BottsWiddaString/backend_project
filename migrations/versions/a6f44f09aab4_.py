@@ -1,4 +1,4 @@
-"""empty message
+"""Add users table
 
 Revision ID: a6f44f09aab4
 Revises: 

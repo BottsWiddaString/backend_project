@@ -1,10 +1,11 @@
 # myproject/routes.py
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, current_app
 from .models import User
 from .extensions import db
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy.exc import IntegrityError
-
+from datetime import datetime, timedelta
+import jwt
 
 
 session_bp = Blueprint("sessions", __name__)
@@ -42,3 +43,28 @@ def register_user():
         return jsonify({"error": "A user with this username already exists."}), 409
 
     return jsonify({"id": user.id, "username": username, "status": "registered"}), 201
+
+
+@main_bp.post("/login")
+def login_user():
+    data = request.get_json(silent=True)
+    username = data.get("username")
+    password = data.get("password")
+    user = User.query.filter_by(username=username).first()
+    if user is None or not user.check_password(password):
+        return jsonify({"error": "invalid username or password"}), 401
+
+    lifetime_minutes = current_app.config["JWT_LIFETIME_MINUTES"]
+    jwt_secret = current_app.config["JWT_SECRET"]
+    payload = {
+        "sub": str(user.id),
+        "username": user.username,
+        "role": user.role,
+        "exp": datetime.utcnow() + timedelta(minutes=lifetime_minutes)
+    }
+    token =  jwt.encode(
+        payload,
+        jwt_secret,
+        algorithm="HS256"
+    )
+    return jsonify({"access_token": token}), 200
