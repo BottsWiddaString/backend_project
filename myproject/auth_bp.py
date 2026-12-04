@@ -103,7 +103,7 @@ def create_session():
     game_name = data.get("game_name")
     score = data.get("score")
 
-    session = GameSession(player_name=player_name, game_name=game_name, score=score)
+    session = GameSession(player_name=player_name, user_id=user_id, game_name=game_name, score=score)
     db.session.add(session)
     db.session.commit()
 
@@ -138,8 +138,7 @@ def delete_session(session_id):
 @require_auth
 def show_sessions():
     user_id = g.current_user_id
-    user = User.query.get(user_id)
-    game_sessions = GameSession.query.all()
+    game_sessions = GameSession.query.filter_by(user_id=user_id).all()
     result = []
     for s in game_sessions:
         result.append({
