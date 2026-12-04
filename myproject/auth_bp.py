@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, g, request, current_app
-from myproject.models import User
+from myproject.models import User, GameSession
 from datetime import datetime, timedelta
 from .auth_utils import require_auth
 from .extensions import db, migrate
@@ -66,3 +66,88 @@ def patch_me():
             "role": user.role,
             "created_at": user.created_at,
         })
+@auth_bp.get("/admin/users")
+@require_auth
+def show_users():
+    user_id= g.current_user_id
+    user = User.query.get(user_id)
+    if user is None:
+        return jsonify({"error": "invalid user request"}), 401
+    
+    if user.role != "admin":
+        return jsonify({"error": "admin only"}), 403
+    results = []
+    users = User.query.all()
+    for u in users:
+        results.append({
+            "user_id": u.id,
+            "username": u.username,
+            "role": u.role,
+            "created_at": u.created_at,
+       })
+    return jsonify({"users": results}), 200
+
+@auth_bp.post("/admin/sessions")
+@require_auth
+def create_session():
+    user_id= g.current_user_id
+    user = User.query.get(user_id)
+    if user is None:
+        return jsonify({"error": "invalid user request"}), 401
+    if user.role != "admin":
+        return jsonify({"error": "admin access only"}), 403
+    data = request.get_json() or {}
+    if not "player_name" in data:
+        return jsonify({"error": "player name required"}), 400
+    player_name = data["player_name"]
+    game_name = data.get("game_name")
+    score = data.get("score")
+
+    session = GameSession(player_name=player_name, game_name=game_name, score=score)
+    db.session.add(session)
+    db.session.commit()
+
+    return jsonify({
+    "id": session.id,
+    "player_name": session.player_name,
+    "game_name": session.game_name,
+    "score": session.score,
+    "started_at": session.started_at.isoformat(),
+    "status": session.status,
+}), 201
+
+@auth_bp.delete("/admin/sessions/<int:session_id>")
+@require_auth
+def delete_session(session_id):
+    user_id = g.current_user_id
+    user = User.query.get(user_id)
+    if user is None:
+        return jsonify({"error":"invalid user request"}), 401
+    if user.role != "admin":
+        return jsonify({"error": "admin access only"}), 403
+    game_session = GameSession.query.get(session_id)
+    if game_session is None:
+        return jsonify({"error": "game_session not found"}), 404
+    
+    db.session.delete(game_session)
+    db.session.commit()
+
+    return jsonify({"message": "deleted"}), 200
+
+@auth_bp.get("/sessions")
+@require_auth
+def show_sessions():
+    user_id = g.current_user_id
+    user = User.query.get(user_id)
+    game_sessions = GameSession.query.all()
+    result = []
+    for s in game_sessions:
+        result.append({
+        "id": s.id,
+        "player_name": s.player_name,
+        "game_name": s.game_name,
+        "score": s.score,
+        "started_at": s.started_at.isoformat(),
+        "status": s.status,
+    })
+    return jsonify({"sessions": result}), 200

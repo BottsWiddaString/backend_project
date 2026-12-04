@@ -16,4 +16,13 @@ class User(db.Model):
     def check_password(self, candidate_password: str) -> bool:
         stored_password_hash = self.password_hash
         return check_password_hash(stored_password_hash,candidate_password)
-    
+
+
+class GameSession(db.Model):
+    __tablename__ = "game_sessions"
+    id = db.Column(db.Integer, primary_key=True)
+    player_name = db.Column(db.String, nullable=False)
+    game_name = db.Column(db.String, default="checkers")
+    score = db.Column(db.Integer)
+    started_at = db.Column(db.DateTime, default=datetime.utcnow)
+    status = db.Column(db.Text, default="in progress")
