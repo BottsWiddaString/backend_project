@@ -150,3 +150,21 @@ def show_sessions():
         "status": s.status,
     })
     return jsonify({"sessions": result}), 200
+
+@auth_bp.get("/sessions/<int:session_id>")
+@require_auth
+def show_single_session(session_id):
+    user_id = g.current_user_id
+    game_session = GameSession.query.get(session_id)
+    if game_session is None:
+        return jsonify({"error":"game_session not found"}), 404
+    return jsonify({"session": {
+        "id": game_session.id, 
+        "player_name": game_session.player_name,
+        "game_name": game_session.game_name,
+        "score": game_session.score,
+        "started_at": game_session.started_at.isoformat(),
+        "status": game_session.status
+    }
+    }), 200
+

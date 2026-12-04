@@ -35,6 +35,7 @@ It should define at least:
 - `JWT_SECRET` – Secret string used to sign JWTs; can be any random string
 - `INTERNAL_SERVICE_TOKEN` – Secret string used between services; can be random string
 - `DATABASE_URL` - SQLAlchemy database URL eg. sqlite:///dev_db.db
+- `JWT_LIFETIME_MINUTES` - A expiry on JWT tokens in minutes.
 - `ENV_TEST`- A status message to show that .env has loaded
 
 ## Database migrations
