@@ -21,6 +21,8 @@ class User(db.Model):
 class GameSession(db.Model):
     __tablename__ = "game_sessions"
     id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, nullable=False)
+    db.ForeignKey("users.id")
     player_name = db.Column(db.String, nullable=False)
     game_name = db.Column(db.String, default="checkers")
     score = db.Column(db.Integer)
