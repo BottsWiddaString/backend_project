@@ -93,12 +93,28 @@ def create_session():
     user_id= g.current_user_id
     user = User.query.get(user_id)
     if user is None:
-        return jsonify({"error": "invalid user request"}), 401
+        body = {"error": {
+            "code": "unauthorized",
+            "message": "Authentication credentials missing or invalid."
+        }}
+        return jsonify(body), 401
+                       
     if user.role != "admin":
-        return jsonify({"error": "admin access only"}), 403
+        body = {"error": {
+            "code": "forbidden",
+            "message": "You do not have access to this feature"
+        }}
+        return jsonify(body), 403
+    
     data = request.get_json() or {}
     if not "player_name" in data:
-        return jsonify({"error": "player name required"}), 400
+        body = {"error": {
+            "code": "validation_error",
+            "message":"Invalid request",
+            "details": {
+                "missing": "player_name",
+        }}}
+        return jsonify(body), 400
     player_name = data["player_name"]
     game_name = data.get("game_name")
     score = data.get("score")
@@ -121,13 +137,34 @@ def create_session():
 def delete_session(session_id):
     user_id = g.current_user_id
     user = User.query.get(user_id)
+    
     if user is None:
-        return jsonify({"error":"invalid user request"}), 401
+        body = {"error": {
+            "code": "unauthorized",
+            "message": "Authentication credentials invalid or missing"
+        }}
+        return jsonify(body), 401
+    
     if user.role != "admin":
-        return jsonify({"error": "admin access only"}), 403
+        body = {"error": {
+            "code":"forbidden",
+            "message":"Admin access only"
+        }}
+        return jsonify(body), 403
+    
     game_session = GameSession.query.get(session_id)
     if game_session is None:
-        return jsonify({"error": "game_session not found"}), 404
+        body = {"error": {
+            "code": "not_found",
+            "message":"Game session does not exist"
+        }}
+        return jsonify(body), 404
+    if user_id != game_session.user_id:
+        body = {"error": {
+            "code": "forbidden",
+            "message": "You do not have access to this feature"
+        }}
+        return jsonify(body), 403
     
     db.session.delete(game_session)
     db.session.commit()
@@ -140,7 +177,11 @@ def show_sessions():
     user_id = g.current_user_id
     user = User.query.get(user_id)
     if user is None:
-        return jsonify({"error":"invalid user request"}), 401
+        body = {"error": {
+            "code": "unauthorized",
+            "message": "Authentication credentials missing or invalid"
+        }}
+        return jsonify(body), 401
     
     game_sessions = GameSession.query.filter_by(user_id=user_id).all()
     result = []
@@ -161,7 +202,17 @@ def show_single_session(session_id):
     user_id = g.current_user_id
     game_session = GameSession.query.get(session_id)
     if game_session is None:
-        return jsonify({"error":"game_session not found"}), 404
+        body = {"error": {
+            "code": "not_found",
+            "message": "Game session not found"
+        }}
+        return jsonify(body), 404
+    if user_id != game_session.user_id:
+            body = {"error": {
+                "code": "forbidden",
+                "message": "You do not have access to this session"
+            }}
+            return jsonify(body), 403
     return jsonify({"session": {
         "id": game_session.id, 
         "player_name": game_session.player_name,
@@ -177,21 +228,47 @@ def show_single_session(session_id):
 def patch_session(session_id):
     user_id = g.current_user_id
     user= User.query.get(user_id)
+    
     if user is None:
-        return jsonify({"error":"invalid user request"}), 401
+        body = {"error": {
+            "code": "unauthorized",
+            "message": "Authorization credentials missing or invalid"
+        }}
+        return jsonify(body), 401
+    
     if user.role != "admin":
-        return jsonify({"error": "admin access only"}), 403
+        body = {"error": {
+            "code": "forbidden",
+            "message": "Admin Access only"
+        }}
+        return jsonify(body), 403
+    
     game_session = GameSession.query.get(session_id)
+    
     if game_session is None:
-        return jsonify({"error": "game_session not found"}), 404
+        body = {"error": {
+            "code": "not_found",
+            "message": "Game session not found"
+        }}
+        return jsonify(body), 404
+   
+    if user_id != game_session.user_id:
+        body = {"error": {
+            "code":"forbidden",
+            "message": "You do not have access to this game session"
+        }}
+        return jsonify(body), 403
+    
     data = request.get_json()
+    
     if not isinstance(data, dict):
-        return jsonify({"error": "invalid request body"}), 400
+        return jsonify(body), 400
+    
     allowed_fields = ["player_name", "game_name", "score", "status"]
-
     for field in allowed_fields:
         if field in data:
             setattr(game_session, field, data[field])
+    
     db.session.add(game_session)
     db.session.commit()
 

@@ -15,4 +15,28 @@ def create_app(config_name="development"):
     app.register_blueprint(auth_bp)
     db.init_app(app)
     migrate.init_app(app, db)
+    @app.errorhandler(404)
+    def handle_404(error):
+        body = {
+    "error": {
+        "code": "not_found",
+        "message": "Resource not found"
+    }}
+        return body, 404
+    @app.errorhandler(400)
+    def handle_400(error):
+        body = {"error" : {"code": "validation_error",
+                           "message": "invalid request"}}
+        return body, 400
+    @app.errorhandler(403)
+    def handle_403(error):
+        body = {"error": {"code": "forbidden",
+                          "message": "You do not have access to this feature"}}
+    @app.errorhandler(401)
+    def handle_401(error):
+        body = {"error":{
+            "code": "unauthorized",
+            "message": "Authentication credentials missing or invalid"
+        }}
+        return body, 401
     return app
