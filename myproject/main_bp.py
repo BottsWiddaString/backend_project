@@ -1,4 +1,4 @@
-# myproject/routes.py
+# myproject/main_bp.py
 from flask import Blueprint, jsonify, request, current_app, g
 from .models import User
 from .extensions import db
@@ -9,7 +9,6 @@ from myproject.auth_utils import require_auth
 import jwt
 
 
-session_bp = Blueprint("sessions", __name__)
 main_bp = Blueprint("main", __name__)
 
 
