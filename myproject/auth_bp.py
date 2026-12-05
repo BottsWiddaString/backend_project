@@ -138,6 +138,10 @@ def delete_session(session_id):
 @require_auth
 def show_sessions():
     user_id = g.current_user_id
+    user = User.query.get(user_id)
+    if user is None:
+        return jsonify({"error":"invalid user request"}), 401
+    
     game_sessions = GameSession.query.filter_by(user_id=user_id).all()
     result = []
     for s in game_sessions:
@@ -168,3 +172,35 @@ def show_single_session(session_id):
     }
     }), 200
 
+@auth_bp.patch("/admin/sessions/<int:session_id>")
+@require_auth
+def patch_session(session_id):
+    user_id = g.current_user_id
+    user= User.query.get(user_id)
+    if user is None:
+        return jsonify({"error":"invalid user request"}), 401
+    if user.role != "admin":
+        return jsonify({"error": "admin access only"}), 403
+    game_session = GameSession.query.get(session_id)
+    if game_session is None:
+        return jsonify({"error": "game_session not found"}), 404
+    data = request.get_json()
+    if not isinstance(data, dict):
+        return jsonify({"error": "invalid request body"}), 400
+    allowed_fields = ["player_name", "game_name", "score", "status"]
+
+    for field in allowed_fields:
+        if field in data:
+            setattr(game_session, field, data[field])
+    db.session.add(game_session)
+    db.session.commit()
+
+    return jsonify({"session": {
+        "id": game_session.id, 
+        "player_name": game_session.player_name,
+        "game_name": game_session.game_name,
+        "score": game_session.score,
+        "started_at": game_session.started_at.isoformat(),
+        "status": game_session.status
+    }
+    }), 200
