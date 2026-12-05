@@ -14,11 +14,20 @@ def login_user():
     username = data.get("username")
     password = data.get("password")
     if not username or not password:
-        return jsonify({"error": "username and password required"}), 400
+        body = {"error":{
+            "code": "validation_error",
+            "message": "Bad request",
+            "details": {"missing": "username or password"}
+        }}
+        return jsonify(body), 400
     
     user = User.query.filter_by(username=username).first()
     if user is None or not user.check_password(password):
-        return jsonify({"error": "invalid username or password"}), 401
+        body = {"error": {
+            "code": "unauthorized",
+            "message": "invalid username or password"
+        }}
+        return jsonify(body), 401
 
     lifetime_minutes = current_app.config["JWT_LIFETIME_MINUTES"]
     jwt_secret = current_app.config["JWT_SECRET"]
@@ -44,7 +53,11 @@ def get_me():
     user_id = g.current_user_id
     user = User.query.get(user_id)
     if user is None:
-        return jsonify({"error": "invalid user request"}), 401
+        body = {"error": {
+            "code": "unauthorized",
+            "message": "Authentication credentials missing or invalid"
+        }}
+        return jsonify(body), 401
     return jsonify({"id": user.id, "username": user.username, "role": user.role, "created_at": user.created_at})
 
 
@@ -54,7 +67,11 @@ def patch_me():
     user_id = g.current_user_id
     user = User.query.get(user_id)
     if user is None:
-        return jsonify({"error": "invalid user request"}), 401
+        body = {"error": {
+            "code": "unauthorized",
+            "message": "Authentication credentials missing or invalid"
+        }}
+        return jsonify(body), 401
     data = request.get_json() or {}
 
     if "username" in data:
@@ -72,10 +89,18 @@ def show_users():
     user_id= g.current_user_id
     user = User.query.get(user_id)
     if user is None:
-        return jsonify({"error": "invalid user request"}), 401
+        body = {"error": {
+            "code": "unauthorized",
+            "message": "Authentication credentials missing or invalid"
+        }}
+        return jsonify(body), 401
     
     if user.role != "admin":
-        return jsonify({"error": "admin only"}), 403
+        body = {"error": {
+            "code": "forbidden",
+            "message": "You do not have access to this feature"
+        }}
+        return jsonify(body), 403
     results = []
     users = User.query.all()
     for u in users:
@@ -114,6 +139,7 @@ def create_session():
             "details": {
                 "missing": "player_name",
         }}}
+
         return jsonify(body), 400
     player_name = data["player_name"]
     game_name = data.get("game_name")
@@ -182,10 +208,37 @@ def show_sessions():
             "message": "Authentication credentials missing or invalid"
         }}
         return jsonify(body), 401
+    page_raw = request.args.get("page", "1")
+    per_page_raw = request.args.get("per_page","10")
+    try:
+        page= int(page_raw)
+        per_page = int(per_page_raw)
+    except ValueError:
+        body = {"error": {
+            "code": "validation_error",
+            "message": "page and per page must be integers"
+        }}
+        return jsonify(body), 400
+
+    if  1 > page or 1 > per_page or per_page > 50:
+        body = {"error": {
+                "code": "validation_error",
+                "message": "page and per_page must be positive integers (per_page max 50)"
+        }}
+        return jsonify(body), 400
     
-    game_sessions = GameSession.query.filter_by(user_id=user_id).all()
+    base_query = GameSession.query.filter_by(user_id=user_id)
+    total = base_query.count()
+    if total == 0:
+        pages = 0
+    else: pages = (total + per_page -1) // per_page
+
+    offset = (page - 1) * per_page
+    page_items = (
+        base_query.order_by(GameSession.id).limit(per_page).offset(offset).all()
+    )
     result = []
-    for s in game_sessions:
+    for s in page_items:
         result.append({
         "id": s.id,
         "player_name": s.player_name,
@@ -194,7 +247,12 @@ def show_sessions():
         "started_at": s.started_at.isoformat(),
         "status": s.status,
     })
-    return jsonify({"sessions": result}), 200
+    return jsonify({"sessions": result,
+                    "page":page,
+                    "per_page":per_page,
+                    "total": total,
+                    "pages":pages,
+                    }), 200
 
 @auth_bp.get("/sessions/<int:session_id>")
 @require_auth
