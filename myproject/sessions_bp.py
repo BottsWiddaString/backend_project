@@ -2,7 +2,6 @@
 
 from flask import Blueprint, jsonify, g, request, current_app
 from myproject.models import User, GameSession
-from datetime import datetime, timedelta
 from .auth_utils import require_auth
 from .extensions import db
 
@@ -203,7 +202,7 @@ def patch_session(session_id):
     }), 200
 
 
-@auth_bp.delete("/admin/sessions/<int:session_id>")
+@sessions_bp.delete("/admin/sessions/<int:session_id>")
 @require_auth
 def delete_session(session_id):
     user_id = g.current_user_id
