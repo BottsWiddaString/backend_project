@@ -7,4 +7,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY wsgi.py .
 COPY myproject ./myproject
 
-CMD gunicorn --bind "0.0.0.0:${PORT} wsgi:app
+CMD gunicorn --bind "0.0.0.0:${PORT}" wsgi:app
