@@ -5,7 +5,6 @@ from .extensions import db, migrate
 from .main_bp import  main_bp
 from .auth_bp import auth_bp
 from .sessions_bp import sessions_bp
-from myproject.models import User
 
 def create_app(config_name="development"):
     app = Flask(__name__, instance_relative_config=True)
@@ -16,6 +15,7 @@ def create_app(config_name="development"):
     app.register_blueprint(sessions_bp)
     db.init_app(app)
     migrate.init_app(app, db)
+    
     @app.errorhandler(404)
     def handle_404(error):
         body = {
@@ -33,6 +33,7 @@ def create_app(config_name="development"):
     def handle_403(error):
         body = {"error": {"code": "forbidden",
                           "message": "You do not have access to this feature"}}
+        return body, 403
     @app.errorhandler(401)
     def handle_401(error):
         body = {"error":{

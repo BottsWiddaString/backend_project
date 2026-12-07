@@ -1,52 +1,55 @@
-# myproject/README.MD
+# Backend Project
 
-## Project description
-    * A simple backend for learning professional GitHub workflow.
+A simple backend for learning a professional GitHub workflow.
 
-## Setup
+## Prerequisites
+* Python 3.x
+* Docker and Docker Compose (optional, for containerized setup)
 
-1. Clone the repository:
+## Local Setup
+
+1. **Clone the repository:**
    ```bash
    git clone https://github.com/BottsWiddaString/backend_project.git
    cd backend_project
    ```
 
-2. Create and activate a virtual environment:
+2. **Create and activate a virtual environment:**
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
    ```
 
-3. Install dependencies:
+3. **Install dependencies:**
    ```bash
    pip install -r requirements.txt
    ```
 
-4. Run the application:
+4. **Configure environment variables:**
+   Copy `.env.example` to `.env` in the project root (do not commit `.env`) and fill in the required values:
+   * `JWT_SECRET` – Secret string used to sign JWTs (can be any random string).
+   * `INTERNAL_SERVICE_TOKEN` – Secret string used for service-to-service communication.
+   * `DATABASE_URL` – SQLAlchemy database URL (e.g., `sqlite:///dev_db.db`).
+   * `JWT_LIFETIME_MINUTES` – Expiry time of JWT tokens in minutes.
+   * `ENV_TEST` – A status message to verify that `.env` has loaded.
+
+5. **Run the application:**
    ```bash
    flask run
    ```
 
-## Environment variables
+## Running with Docker Compose
 
-Create a `.env` file in the project root (do not commit this file).  
-It should define at least:
+> **Note:** In Docker Compose, `DATABASE_URL` and `JWT_SECRET` are overridden by `docker-compose.yml`, though you still need your `.env` file present in the project root.
 
-- `JWT_SECRET` – Secret string used to sign JWTs; can be any random string
-- `INTERNAL_SERVICE_TOKEN` – Secret string used between services; can be random string
-- `DATABASE_URL` - SQLAlchemy database URL eg. sqlite:///dev_db.db
-- `JWT_LIFETIME_MINUTES` - A expiry on JWT tokens in minutes.
-- `ENV_TEST`- A status message to show that .env has loaded
-
-## Database migrations
-
-This project will use Flask-Migrate (Alembic) for database migrations.
-
-After the first model is added, migrations will be managed with commands like:
-
+### Start the app and database
+From the project root (where `docker-compose.yml` lives):
 ```bash
-flask db init       # only once, to set up migrations folder
-flask db migrate    # generate a new migration
-flask db upgrade    # apply migrations to the database
+docker compose up
 ```
-Right now, there are no migrations or models yet.
+
+### Stop the containers (preserving database volume)
+From the project root:
+```bash
+docker compose down
+```

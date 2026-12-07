@@ -1,0 +1,28 @@
+services:
+  web:
+    image: game-sessions-backend
+    ports: 
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql+psycopg://TestAdmin:ThisIsATestPassword@db:5432/appdb"
+      JWT_SECRET: "ThisIsAPlaceholderSecret"
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: "TestAdmin"
+      POSTGRES_PASSWORD: "ThisIsATestPassword"
+      POSTGRES_DB: "appdb"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testAdmin -d appdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      
+volumes:
+  db-data:
+  
