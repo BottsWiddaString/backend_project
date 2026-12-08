@@ -6,8 +6,6 @@ def require_auth(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
         auth_header = request.headers.get("Authorization")
-        #internal_token = request.headers.get("X-Internal_Token")
-        #expected_token = current_app.config["INTERNAL_SERVICE_TOKEN"]
         if auth_header is None:
             return jsonify({"error": "missing or invalid token"}), 401
 
