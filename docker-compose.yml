@@ -7,7 +7,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: "postgresql+psycopg://TestAdmin:ThisIsATestPassword@db:5432/appdb"
+      DATABASE_URL: "postgresql+psycopg://testAdmin:ThisIsATestPassword@db:5432/appdb"
       JWT_SECRET: "ThisIsAPlaceholderSecret"
   db:
     image: postgres:16
