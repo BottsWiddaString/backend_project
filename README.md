@@ -113,6 +113,14 @@ curl -i -X POST http://127.0.0.1:8000/register \
 }
 ```
 
+### 3. Login user 1
+```bash
+curl -i -X POST http://127.0.0.1:8000/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"DebugAdmin001","password":"SomePassword123"}'
+```
+
+
 > **The important part:** Duplicate registrations should not return `500`. They should return a conflict status and a clear error message.
 
 ---
