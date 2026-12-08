@@ -12,7 +12,7 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_USER: "TestAdmin"
+      POSTGRES_USER: "testAdmin"
       POSTGRES_PASSWORD: "ThisIsATestPassword"
       POSTGRES_DB: "appdb"
     volumes:
