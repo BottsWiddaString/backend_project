@@ -78,10 +78,8 @@ You only need to re-run this when:
 
 ## Health Check
 
-*(If you have a health endpoint, adjust this as needed)*
-
 ```bash
-curl -i http://127.0.0
+curl -i http://127.0.0.01/health
 ```
 
 **Expected:**
